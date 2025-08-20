@@ -2,6 +2,7 @@ import Phaser from "phaser"
 
 import Enemy from "../ui/Enemy"
 import Boss from "../ui/Boss"
+import Projectile from "../ui/fireskull"
 
 export default class FinalLevel extends Phaser.Scene {
 	constructor() {
@@ -34,8 +35,9 @@ export default class FinalLevel extends Phaser.Scene {
 		this.score = 0
 		this.goalScore = 500
 		this.level = 1
-	}
 
+		this.projectiles = undefined
+	}
 	preload() {
 		this.load.spritesheet("knight_idle", "/Images/Knight/120x80_PNGSheets/_Idle.png", {
 			frameWidth: 120,
@@ -82,7 +84,7 @@ export default class FinalLevel extends Phaser.Scene {
 			frameHeight: 128,
 		})
 
-		this.load.spritesheet("skull fireball", "/Images/Assets/Characters/Fire-Skull-FilesSpritesheets/fire-skull.png", {
+		this.load.spritesheet("skull fireball", "/Images/Assets/Characters/Fire-Skull-Files/Spritesheets/fire-skull.png", {
 			frameWidth: 96,
 			frameHeight: 112,
 		})
@@ -156,7 +158,7 @@ export default class FinalLevel extends Phaser.Scene {
 
 		this.anims.create({
 			key: "enemy_attack",
-			frames: this.anims.generateFrameNumbers("necromancer_idle", { start: 0, end: 6 }),
+			frames: this.anims.generateFrameNumbers("necromancer cast fireball", { start: 0, end: 17 }),
 			frameRate: 10,
 			repeat: 0,
 		})
@@ -304,6 +306,14 @@ export default class FinalLevel extends Phaser.Scene {
 		})
 		this.physics.add.overlap(this.player, this.enemyHurtboxes, this.handlePlayerHurt, null, this)
 		this.physics.add.overlap(this.playerHitboxes, this.enemies, this.handleEnemyHit, null, this)
+
+		this.projectiles = this.physics.add.group({
+			classType: Projectile,
+			runChildUpdate: true,
+			maxSize: 10,
+		})
+
+		this.physics.add.overlap(this.player, this.projectiles, this.handlePlayerHitByProjectile, null, this)
 	}
 
 	spawnEnemy() {
@@ -410,6 +420,28 @@ export default class FinalLevel extends Phaser.Scene {
 		this.updateBossBar()
 	}
 
+	shootFireball(enemy) {
+		if (!enemy.active || enemy.isDead) return
+
+		enemy.anims.play("enemy_attack", true)
+
+		const dx = this.player.x - enemy.x
+		const dy = this.player.y - enemy.y
+		const length = Math.sqrt(dx * dx + dy * dy)
+		const direction = { x: dx / length, y: dy / length }
+		const fireball = this.projectiles.get(enemy.x, enemy.y, "skull fireball")
+		if (fireball) {
+			fireball.setActive(true)
+			fireball.setVisible(true)
+			fireball.direction = direction
+			fireball.startTime = this.time.now
+			fireball.setVelocity(direction.x * 300, direction.y * 300)
+			fireball.setScale(0.5)
+			fireball.body.setAllowGravity(false)
+			fireball.setDamage(50) // Set damage if needed
+		}
+	}
+
 	dealDamage(damage) {
 		this.health -= damage * this.protectionFactor
 		this.health = Phaser.Math.Clamp(this.health, 0, this.maxHealth)
@@ -488,6 +520,12 @@ export default class FinalLevel extends Phaser.Scene {
 
 		this.enemies.getChildren().forEach((enemy) => {
 			const distance = Phaser.Math.Distance.Between(enemy.x, enemy.y, this.player.x, this.player.y)
+
+			if (!enemy.lastFireballTime || this.time.now - enemy.lastFireballTime > 2000) {
+				this.shootFireball(enemy)
+				console.log("Fireball shot")
+				enemy.lastFireballTime = this.time.now
+			}
 
 			if (distance < enemy.attackRange) {
 				if (!enemy.isAttacking) {
@@ -605,6 +643,25 @@ export default class FinalLevel extends Phaser.Scene {
 			[],
 			this
 		)
+	}
+	handlePlayerHitByProjectile(player, projectile) {
+		if (player.isInvincible) return
+
+		this.dealDamage(projectile.getDamage ? projectile.getDamage() : 20)
+
+		projectile.explode ? projectile.explode : projectile.destroy()
+		player.setTint(0xff0000)
+
+		this.time.delayedCall(200, () => {
+			player.clearTint()
+		})
+
+		projectile.explode()
+
+		player.isInvincible = true
+		this.time.delayedCall(1000, () => {
+			player.isInvincible = false
+		})
 	}
 	increaseScore() {
 		this.score++

@@ -143,10 +143,6 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
 			},
 		})
 	}
-	shoot_fireball() {
-		const fireball = new Projectile(this, player.x, player.y, "skull fireball", { x: 1, y: 0 })
-		this.projectiles.add(fireball) // if using a Group
-	}
 
 	returnToSky() {
 		if (!this.isOnGround || this.isDead || !this.isActive) return
@@ -191,7 +187,8 @@ export default class Boss extends Phaser.Physics.Arcade.Sprite {
 
 		this.groundAttackTimer += delta
 		if (this.groundAttackTimer >= this.groundAttackCooldown && !this.isOnGround) {
-			this.performGroundAttack()
+			//this.performGroundAttack()
+			this.performGroundAttack
 		}
 
 		if (!this.isOnGround) {

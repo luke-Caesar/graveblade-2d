@@ -2,21 +2,21 @@ import Phaser from "phaser"
 
 export default class Projectile extends Phaser.Physics.Arcade.Sprite {
 	constructor(scene, x, y, texture, direction = { x: 1, y: 0 }, speed = 300) {
-		super(scene, x, y, texture)
+		super(scene, x, y, texture || "skull fireball")
 
 		// Add to scene and enable physics
 		scene.add.existing(this)
 		scene.physics.add.existing(this)
 
 		this.speed = speed
-		this.direction = direction
+		this.direction = { x: 1 }
 		this.damage = 10 // default damage
 		this.lifespan = 2000 // ms
 		this.startTime = scene.time.now
 
 		// Set velocity
 		this.body.setAllowGravity(false)
-		this.setVelocity(this.direction.x * this.speed, this.direction.y * this.speed)
+		//this.setVelocity(this.direction.x * this.speed, this.direction.y * this.speed)
 
 		// Optional: adjust size or hitbox if needed
 		// this.setSize(width, height).setOffset(offsetX, offsetY);
